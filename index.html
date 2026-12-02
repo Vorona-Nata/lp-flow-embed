@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Pirates — User Flow</title>
+<link rel="stylesheet" href="https://cdn.knightlab.com/libs/storymapjs/latest/css/storymap.css">
+<style>
+  /* Тема підігнана під пост: та сама хмарна текстура, що на полотні Behance.
+     StoryMap віддає світлу тему — нижче вона перекривається повністю. */
+  :root{
+    --lp-bg:#120D24;        /* середній колір текстури — підкладка, поки вона вантажиться */
+    --lp-ink:#EFEAF7;
+    --lp-ink-dim:#A79FC0;
+    --lp-rule:#2E2650;
+  }
+  html,body{
+    margin:0;
+    background:var(--lp-bg) url("bg.jpg") center/cover no-repeat fixed;
+  }
+  #mapdiv{width:100%;height:100vh;}
+
+  /* усе нутро слайдера робимо прозорим, щоб крізь нього йшла текстура */
+  .vco-storymap,
+  .vco-storyslider,
+  .vco-slider,
+  .vco-slider-container-mask,
+  .vco-slider-container,
+  .vco-slide,
+  .vco-slide-container,
+  .vco-slide-background,
+  .vco-slide-content,
+  .vco-slide-content-container{background-color:transparent !important;}
+
+  /* Смуга переходу від схеми до тексту. У StoryMap тут білий градієнт
+     (rgba(255,255,255,.85)) — замінюємо на ту саму текстуру, яку проявляємо
+     маскою, щоб мапа м'яко йшла під панель, а не обрізалася смугою. */
+  .vco-slider-background{
+    background:url("bg.jpg") center/cover no-repeat !important;
+    -webkit-mask-image:linear-gradient(to right, rgba(0,0,0,0) 0%, #000 20%);
+            mask-image:linear-gradient(to right, rgba(0,0,0,0) 0%, #000 20%);
+  }
+
+  .vco-headline,
+  .vco-headline-title,
+  .vco-slide h2,
+  .vco-slide h3,
+  .vco-slidenav-title{color:var(--lp-ink) !important;
+                      text-shadow:0 2px 12px rgba(0,0,0,.65);}
+
+  .vco-text,
+  .vco-text p,
+  .vco-text-content,
+  .vco-media-caption,
+  .vco-media-credit,
+  .vco-slidenav-description{color:var(--lp-ink-dim) !important;
+                            text-shadow:0 1px 8px rgba(0,0,0,.6);}
+
+  .vco-media-shadow{box-shadow:0 10px 34px rgba(0,0,0,.6) !important;}
+
+  .vco-slidenav-next,
+  .vco-slidenav-previous{background-color:rgba(18,13,36,.78) !important;
+                         backdrop-filter:blur(2px);}
+  .vco-slidenav-next .vco-slidenav-icon,
+  .vco-slidenav-previous .vco-slidenav-icon{color:var(--lp-ink) !important;}
+
+  .vco-menubar,
+  .vco-menubar-button{background-color:rgba(18,13,36,.85) !important;
+                      border-color:var(--lp-rule) !important;
+                      color:var(--lp-ink) !important;}
+
+  /* Кнопки зуму Leaflet ідуть білими квадратами — теж у темне. */
+  .leaflet-control-zoom a,
+  .leaflet-bar a{background-color:rgba(27,21,51,.9) !important;
+                 color:var(--lp-ink) !important;
+                 border-color:var(--lp-rule) !important;}
+  .leaflet-control-zoom a:hover,
+  .leaflet-bar a:hover{background-color:var(--lp-rule) !important;}
+  .leaflet-bar{box-shadow:0 2px 8px rgba(0,0,0,.5) !important;border:0 !important;}
+
+  .vco-knightlab-brand{opacity:.45;}
+</style>
+</head>
+<body>
+<div id="mapdiv"></div>
+<script src="https://cdn.knightlab.com/libs/storymapjs/latest/js/storymap-min.js"></script>
+<script>
+var storymap = new KLStoryMap.StoryMap('mapdiv', 'storymap.json', {});
+window.storymap = storymap;
+window.onresize = function(){ storymap.updateDisplay(); };
+
+// Leaflet завершує зум по CSS-події transitionend. Якщо вкладка (або iframe
+// поста) поза екраном, браузер гальмує анімацію і подія не приходить — мапа
+// назавжди лишається в режимі анімації і далі МОВЧКИ ігнорує кожен перехід:
+// слайди гортаються, текст міняється, а схема стоїть на місці.
+// Сторож знімає залипання і доводить мапу туди, куди вона прямувала.
+(function(){
+  var stuck = 0;
+  setInterval(function(){
+    var md = window.storymap && window.storymap._map,
+        m  = md && md._map;
+    if (!m) return;
+    if (!m._animatingZoom) { stuck = 0; return; }
+    if (++stuck < 3) return;              // ~1.2 c у стані анімації
+    stuck = 0;
+    m._animatingZoom = false;
+    try { L.DomUtil.removeClass(m._mapPane, 'leaflet-zoom-anim'); } catch(e){}
+    var c = m._animateToCenter || m.getCenter(),
+        z = (m._animateToZoom == null) ? m.getZoom() : m._animateToZoom;
+    try { m._resetView(c, z, true, true); } catch(e){}
+  }, 400);
+})();
+</script>
+</body>
+</html>
