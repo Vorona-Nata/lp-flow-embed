@@ -91,27 +91,37 @@ window.storymap = storymap;
 window.onresize = function(){ storymap.updateDisplay(); };
 
 // Leaflet завершує зум по CSS-події transitionend. Якщо вкладка (або iframe
-// поста) поза екраном, браузер гальмує анімацію і подія не приходить — мапа
-// назавжди лишається в режимі анімації і далі МОВЧКИ ігнорує кожен перехід:
-// слайди гортаються, текст міняється, а схема стоїть на місці.
-// Сторож знімає залипання і доводить мапу туди, куди вона прямувала.
+// поста) поза екраном, браузер гальмує анімацію і подія не приходить. Наслідки
+// два, обидва мовчазні: map._animatingZoom лишається true, і далі кожен перехід
+// ігнорується (слайди гортаються, схема стоїть); а на контейнері плиток лишається
+// масштаб від обірваної анімації, і схема малюється розтягнутою в 16 разів.
+// Тому анімацію зуму вимикаємо: переходи стають миттєвими, зате завжди коректними.
+// Сторож нижче лишається на випадок, якщо залипання встигло статися до вимкнення.
 (function(){
-  var stuck = 0;
+  var applied = false, stuck = 0;
   setInterval(function(){
     var md = window.storymap && window.storymap._map,
         m  = md && md._map;
     if (!m) return;
+
+    if (!applied) {
+      applied = true;
+      m.options.zoomAnimation = false;
+      m._zoomAnimated = false;
+    }
+
     if (!m._animatingZoom) { stuck = 0; return; }
     if (++stuck < 3) return;              // ~1.2 c у стані анімації
     stuck = 0;
     m._animatingZoom = false;
     try { L.DomUtil.removeClass(m._mapPane, 'leaflet-zoom-anim'); } catch(e){}
+    document.querySelectorAll('.leaflet-tile-container').forEach(function(c){
+      c.style.transform = ''; c.style.webkitTransform = '';
+    });
     var c = m._animateToCenter || m.getCenter(),
         z = (m._animateToZoom == null) ? m.getZoom() : m._animateToZoom;
-    // повний скид (без preserveMapOffset): інакше на контейнері плиток
-    // лишається масштаб від обірваної анімації і схема малюється розтягнутою
     try { m._resetView(c, z, false, false); } catch(e){}
-  }, 400);
+  }, 150);
 })();
 </script>
 </body>
