@@ -108,7 +108,9 @@ window.onresize = function(){ storymap.updateDisplay(); };
     try { L.DomUtil.removeClass(m._mapPane, 'leaflet-zoom-anim'); } catch(e){}
     var c = m._animateToCenter || m.getCenter(),
         z = (m._animateToZoom == null) ? m.getZoom() : m._animateToZoom;
-    try { m._resetView(c, z, true, true); } catch(e){}
+    // повний скид (без preserveMapOffset): інакше на контейнері плиток
+    // лишається масштаб від обірваної анімації і схема малюється розтягнутою
+    try { m._resetView(c, z, false, false); } catch(e){}
   }, 400);
 })();
 </script>
